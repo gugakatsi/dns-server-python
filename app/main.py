@@ -101,7 +101,7 @@ class DNSMessage:
         flags = (self.qr_indicator << 15) | (self.op_code << 11) | (self.aa << 10) | \
             (self.tc << 9) | (self.rd << 8) | (self.ra << 7) | (self.z << 4) | self.rcode
         
-        message += self.packet_id.to_bytes(2, byteorder = 'big')
+        message = self.packet_id.to_bytes(2, byteorder = 'big')
         message += flags.to_bytes(2, byteorder = 'big')
         message += self.qd_count.to_bytes(2, byteorder='big')
         message += self.ancount.to_bytes(2, byteorder='big')
