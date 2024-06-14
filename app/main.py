@@ -270,6 +270,9 @@ class Record:
 
     len = property(get_len, set_len)
 
+    def build(self):
+        pass
+
 class DNSMessage:
     def __init__(self):
         pass
@@ -323,6 +326,7 @@ def main():
     while True:
         try:
             buf, source = udp_socket.recvfrom(512)
+            print('buf', buf)
 
             dns_header = Header()
             dns_header.set_packet_id(1234)
@@ -344,7 +348,7 @@ def main():
             dns_questions.type = 1
             dns_questions.klass = 1
 
-            dns_records = None
+            dns_records = Record()
 
             # Final message
             dns_message = DNSMessage()
