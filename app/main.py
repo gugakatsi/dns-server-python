@@ -1,4 +1,5 @@
 import socket
+import struct
 
 class Header:
     def __init__(self):
@@ -376,13 +377,32 @@ class Record:
 
 class DNSMessage:
     def __init__(self):
-        pass
+        self.header = Header()
+        self.question = Question()
     
-    def parse_message(self):
+    def parse_message(self, dns_payload):
         # example: 7h\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x0ccodecrafters\x02io\x00\x00\x01\x00\x01
         # example includes udp data as well?
         # header -> question -> (overall 12 bytes)
-        pass
+        # DNS Header format (12 bytes)
+        header_format = '!HHHHHH'
+        header_fields = struct.unpack(header_format, dns_payload[:12])
+
+        print("header fields received", header_fields)
+
+        # Extract fields from the DNS header
+        identification = header_fields[0]
+        flags = header_fields[1]
+        qd_count = header_fields[4]  # Question count
+        an_count = header_fields[5]  # Answer count
+
+        # set props
+        self.header.qd_count = qd_count
+        self.header.ancount = an_count
+        self.header.packet_id = identification
+
+        # now parse question according to head
+        return self
     
     def build_message(self, dns_header, dns_questions, dns_answers, dns_records):
         header_message = dns_header.build()
@@ -428,6 +448,7 @@ class UDPPacket:
         print(f"Length: {length}")
         print(f"Checksum: {checksum}")
         print(f"Payload: {payload.decode(data_encoding_type)}")
+        return payload
         
     def send_packet():
         pass
@@ -445,19 +466,21 @@ def main():
             buf, source = udp_socket.recvfrom(512)
 
             udp_manager = UDPPacket()
-            received_udp_packet = udp_manager.parse_packet(buf, 'utf-8')
-            print('packet', buf)
+            dns_payload = udp_manager.parse_packet(buf, 'utf-8')
+
+            received_message = DNSMessage()
+            dns_payload_parsed = DNSMessage.parse_message()
 
             dns_header = Header()
-            dns_header.set_packet_id(1234)
+            dns_header.set_packet_id(dns_payload_parsed.header.packet_id)
             dns_header.set_qr_indicator(1)
-            dns_header.set_op_code(0)
+            dns_header.set_op_code(dns_payload_parsed.header.op_code)
             dns_header.set_aa(0)
             dns_header.set_tc(0)
-            dns_header.set_rd(0)
+            dns_header.set_rd(dns_payload_parsed.header.rd)
             dns_header.set_ra(0)
             dns_header.set_z(0)
-            dns_header.set_rcode(0)
+            dns_header.set_rcode(0 if dns_payload_parsed.header.op_code == 0 else 4)
             dns_header.set_qd_count(1) # 1
             dns_header.set_ancount(1) # 1
             dns_header.set_nscount(0)
