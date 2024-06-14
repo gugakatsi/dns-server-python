@@ -381,27 +381,57 @@ class DNSMessage:
         self.question = Question()
     
     def parse_message(self, dns_payload):
-        # example: 7h\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x0ccodecrafters\x02io\x00\x00\x01\x00\x01
-        # example includes udp data as well?
-        # header -> question -> (overall 12 bytes)
         # DNS Header format (12 bytes)
         header_format = '!HHHHHH'
         header_fields = struct.unpack(header_format, dns_payload[:12])
 
-        print("header fields received", header_fields)
-
         # Extract fields from the DNS header
         identification = header_fields[0]
         flags = header_fields[1]
-        qd_count = header_fields[4]  # Question count
-        an_count = header_fields[5]  # Answer count
+        qr = (flags >> 15) & 0b1  # QR bit (1 bit)
+        opcode = (flags >> 11) & 0b1111  # Opcode (4 bits)
+        aa = (flags >> 10) & 0b1  # Authoritative Answer (1 bit)
+        tc = (flags >> 9) & 0b1  # Truncation (1 bit)
+        rd = (flags >> 8) & 0b1  # Recursion Desired (1 bit)
+        ra = (flags >> 7) & 0b1  # Recursion Available (1 bit)
+        z = (flags >> 4) & 0b111  # Reserved (3 bits)
+        rcode = flags & 0b1111  # Response Code (4 bits)
+        qd_count = header_fields[2]  # Question count
+        an_count = header_fields[3]  # Answer count
+        ns_count = header_fields[4]  # Authority count
+        ar_count = header_fields[5]  # Additional count
 
-        # set props
+        # Display parsed information
+        print("Parsed DNS Header:")
+        print(f"  Identification: {identification}")
+        print(f"  QR: {qr}")
+        print(f"  Opcode: {opcode}")
+        print(f"  AA: {aa}")
+        print(f"  TC: {tc}")
+        print(f"  RD: {rd}")
+        print(f"  RA: {ra}")
+        print(f"  Z: {z}")
+        print(f"  RCODE: {rcode}")
+        print(f"  Question Count: {qd_count}")
+        print(f"  Answer Count: {an_count}")
+        print(f"  Authority Count: {ns_count}")
+        print(f"  Additional Count: {ar_count}")
+
+        # Assuming self.header exists and has these attributes
+        self.header.packet_id = identification
+        self.header.qr_indicator = qr
+        self.header.op_code = opcode
+        self.header.aa = aa
+        self.header.tc = tc
+        self.header.rd = rd
+        self.header.ra = ra
+        self.header.z = z
+        self.header.rcode = rcode
         self.header.qd_count = qd_count
         self.header.ancount = an_count
-        self.header.packet_id = identification
+        self.header.nscount = ns_count
+        self.header.arcount = ar_count
 
-        # now parse question according to head
         return self
     
     def build_message(self, dns_header, dns_questions, dns_answers, dns_records):
