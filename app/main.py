@@ -420,14 +420,14 @@ class UDPPacket:
         length = int.from_bytes(packet[4:6], byteorder='big')
         checksum = int.from_bytes(packet[6:8], byteorder='big')
 
-        payload = packet[8:12] # paylaod after header?
-
+        payload = packet[8:20] # payload after header?
+        
         # Display parsed information
         print(f"Source Port: {source_port}")
         print(f"Destination Port: {dest_port}")
         print(f"Length: {length}")
         print(f"Checksum: {checksum}")
-        print(f"Payload: {payload}")
+        print(f"Payload: {payload.encode(data_encoding_type)}")
         
     def send_packet():
         pass
