@@ -217,6 +217,92 @@ class Question:
 
         return message
 
+class Answer:
+    def __init__(self):
+        self._name = None
+        self._type = None
+        self._klass = None
+        self._ttl = None
+        self._rdlength = None
+        self._rdata = None
+
+    # Getter and Setter for _name
+    @property
+    def name(self):
+        return self._name
+
+    @name.setter
+    def name(self, value):
+        self._name = value
+
+    # Getter and Setter for _type
+    @property
+    def type(self):
+        return self._type
+
+    @type.setter
+    def type(self, value):
+        self._type = value
+
+    # Getter and Setter for _klass
+    @property
+    def klass(self):
+        return self._klass
+
+    @klass.setter
+    def klass(self, value):
+        self._klass = value
+
+    # Getter and Setter for _ttl
+    @property
+    def ttl(self):
+        return self._ttl
+
+    @ttl.setter
+    def ttl(self, value):
+        self._ttl = value
+
+    # Getter and Setter for _rdlength
+    @property
+    def rdlength(self):
+        return self._rdlength
+
+    @rdlength.setter
+    def rdlength(self, value):
+        self._rdlength = value
+
+    # Getter and Setter for _rdata
+    @property
+    def rdata(self):
+        return self._rdata
+
+    @rdata.setter
+    def rdata(self, value):
+        self._rdata = value
+
+    def encode_domain(self):
+        labels = self.name.split('.')
+        message = b''
+
+        for label in labels:
+            label_length = len(label)
+            message += label_length.to_bytes(1, byteorder='big')
+            message += label.encode('ascii')
+
+        # End of the QNAME field in DNS is marked by a zero length byte
+        message += b'\x00'
+
+        return message
+    
+    def build(self):
+        message = self.encode_domain()
+        message += self.type.to_bytes(2, byteorder = 'big')
+        message += self.klass.to_bytes(2, byteorder = 'big')
+        message += self.ttl.to_bytes(4, byteorder = 'big')
+        message += self.rdlength.to_bytes(2, byteorder = 'big')
+        message += self.rdata.to_bytes(4, byteorder = 'big')
+        return message
+
 class Record:
     def __init__(self):
         self._name = None
@@ -280,15 +366,16 @@ class DNSMessage:
     def parse_message(self):
         pass
     
-    def build_message(self, dns_header, dns_questions, dns_records):
+    def build_message(self, dns_header, dns_questions, dns_answers, dns_records):
         header_message = dns_header.build()
         questions_message = dns_questions.build()
         records_message = dns_records.build()
+        answers_message = dns_answers.build()
 
         print('header message', header_message)
         print('questions message', questions_message)
 
-        return header_message + questions_message
+        return header_message + questions_message + answers_message
 
 class UDPPacket:
     def __init__(self):
@@ -339,7 +426,7 @@ def main():
             dns_header.set_z(0)
             dns_header.set_rcode(0)
             dns_header.set_qd_count(1) # 1
-            dns_header.set_ancount(0)
+            dns_header.set_ancount(1) # 1
             dns_header.set_nscount(0)
             dns_header.set_arcount(0)
     
@@ -348,11 +435,18 @@ def main():
             dns_questions.type = 1
             dns_questions.klass = 1
 
+            dns_answers = Answer()
+            dns_answers.type = 1
+            dns_answers.klass = 1
+            dns_answers.ttl = 60
+            dns_answers.rdlength = 4
+            dns_answers.rdata = '8.8.8.8'
+
             dns_records = Record()
 
             # Final message
             dns_message = DNSMessage()
-            response = dns_message.build_message(dns_header, dns_questions, dns_records)
+            response = dns_message.build_message(dns_header, dns_questions, dns_answers, dns_records)
 
             udp_socket.sendto(response, source)
         except Exception as e:
