@@ -379,6 +379,9 @@ class DNSMessage:
         pass
     
     def parse_message(self):
+        # example: 7h\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x0ccodecrafters\x02io\x00\x00\x01\x00\x01
+        # example includes udp data as well?
+        # header -> question -> (overall 12 bytes)
         pass
     
     def build_message(self, dns_header, dns_questions, dns_answers, dns_records):
@@ -417,7 +420,7 @@ class UDPPacket:
         length = int.from_bytes(packet[4:6], byteorder='big')
         checksum = int.from_bytes(packet[6:8], byteorder='big')
 
-        payload = packet[8:length] # paylaod after header?
+        payload = packet[8:12] # paylaod after header?
 
         # Display parsed information
         print(f"Source Port: {source_port}")
