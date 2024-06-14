@@ -411,8 +411,20 @@ class UDPPacket:
         packet = header + data.encode()
         return packet
 
-    def parse_packet(self, packet):
-        pass         
+    def parse_packet(self, packet, data_encoding_type):
+        source_port = int.from_bytes(packet[0:2], byteorder='big')         
+        dest_port = int.from_bytes(packet[2:4], byteorder='big')
+        length = int.from_bytes(packet[4:6], byteorder='big')
+        checksum = int.from_bytes(packet[6:8], byteorder='big')
+
+        payload = packet[8:length] # paylaod after header?
+
+        # Display parsed information
+        print(f"Source Port: {source_port}")
+        print(f"Destination Port: {dest_port}")
+        print(f"Length: {length}")
+        print(f"Checksum: {checksum}")
+        print(f"Payload: {payload.decode(data_encoding_type)}")
         
     def send_packet():
         pass
@@ -428,7 +440,10 @@ def main():
     while True:
         try:
             buf, source = udp_socket.recvfrom(512)
-            print('buf', buf)
+
+            udp_manager = UDPPacket()
+            received_udp_packet = udp_manager.parse_packet(buf, 'utf-8')
+            print('packet', received_udp_packet)
 
             dns_header = Header()
             dns_header.set_packet_id(1234)
