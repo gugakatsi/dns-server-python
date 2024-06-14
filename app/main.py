@@ -469,7 +469,7 @@ def main():
             dns_payload = udp_manager.parse_packet(buf, 'utf-8')
 
             received_message = DNSMessage()
-            dns_payload_parsed = DNSMessage.parse_message()
+            dns_payload_parsed = received_message.parse_message(dns_payload)
 
             dns_header = Header()
             dns_header.set_packet_id(dns_payload_parsed.header.packet_id)
