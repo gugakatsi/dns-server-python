@@ -436,6 +436,7 @@ def main():
             dns_questions.klass = 1
 
             dns_answers = Answer()
+            dns_answers.name = 'codecrafters.io'
             dns_answers.type = 1
             dns_answers.klass = 1
             dns_answers.ttl = 60
