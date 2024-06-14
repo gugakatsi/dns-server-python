@@ -147,6 +147,8 @@ def main():
         try:
             buf, source = udp_socket.recvfrom(512)
 
+            print("Received ", buf)
+
             dns_message = DNSMessage()
             dns_message.set_packet_id(1234)
             dns_message.set_qr_indicator(1)
