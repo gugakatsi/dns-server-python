@@ -341,7 +341,7 @@ def main():
     
             dns_questions = Question()
             dns_questions.name = 'codecrafters.io'
-            dns_questions.type = 'A'
+            dns_questions.type = 1
             dns_questions.klass = 1
 
             dns_records = None
