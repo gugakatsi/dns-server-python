@@ -1,6 +1,6 @@
 import socket
 
-class DNSMessage:
+class Header:
     def __init__(self):
         self.packet_id = None
         self.qr_indicator = None
@@ -15,89 +15,125 @@ class DNSMessage:
         self.ancount = None
         self.nscount = None
         self.arcount = None
-    
-    def set_packet_id(self, packet_id):
-        self.packet_id = packet_id
 
+    # Setter and Getter for packet_id
     def get_packet_id(self):
-        return self.packet_id
+        return self._packet_id
+
+    def set_packet_id(self, packet_id):
+        self._packet_id = packet_id
+
+    packet_id = property(get_packet_id, set_packet_id)
+
+    # Setter and Getter for qr_indicator
+    def get_qr_indicator(self):
+        return self._qr_indicator
 
     def set_qr_indicator(self, qr_indicator):
-        self.qr_indicator = qr_indicator
+        self._qr_indicator = qr_indicator
 
-    def get_qr_indicator(self):
-        return self.qr_indicator
+    qr_indicator = property(get_qr_indicator, set_qr_indicator)
+
+    # Setter and Getter for op_code
+    def get_op_code(self):
+        return self._op_code
 
     def set_op_code(self, op_code):
-        self.op_code = op_code
+        self._op_code = op_code
 
-    def get_op_code(self):
-        return self.op_code
+    op_code = property(get_op_code, set_op_code)
+
+    # Setter and Getter for aa
+    def get_aa(self):
+        return self._aa
 
     def set_aa(self, aa):
-        self.aa = aa
+        self._aa = aa
 
-    def get_aa(self):
-        return self.aa
+    aa = property(get_aa, set_aa)
+
+    # Setter and Getter for tc
+    def get_tc(self):
+        return self._tc
 
     def set_tc(self, tc):
-        self.tc = tc
+        self._tc = tc
 
-    def get_tc(self):
-        return self.tc
+    tc = property(get_tc, set_tc)
+
+    # Setter and Getter for rd
+    def get_rd(self):
+        return self._rd
 
     def set_rd(self, rd):
-        self.rd = rd
+        self._rd = rd
 
-    def get_rd(self):
-        return self.rd
+    rd = property(get_rd, set_rd)
+
+    # Setter and Getter for ra
+    def get_ra(self):
+        return self._ra
 
     def set_ra(self, ra):
-        self.ra = ra
+        self._ra = ra
 
-    def get_ra(self):
-        return self.ra
+    ra = property(get_ra, set_ra)
+
+    # Setter and Getter for z
+    def get_z(self):
+        return self._z
 
     def set_z(self, z):
-        self.z = z
+        self._z = z
 
-    def get_z(self):
-        return self.z
+    z = property(get_z, set_z)
+
+    # Setter and Getter for rcode
+    def get_rcode(self):
+        return self._rcode
 
     def set_rcode(self, rcode):
-        self.rcode = rcode
+        self._rcode = rcode
 
-    def get_rcode(self):
-        return self.rcode
+    rcode = property(get_rcode, set_rcode)
+
+    # Setter and Getter for qd_count
+    def get_qd_count(self):
+        return self._qd_count
 
     def set_qd_count(self, qd_count):
-        self.qd_count = qd_count
+        self._qd_count = qd_count
 
-    def get_qd_count(self):
-        return self.qd_count
+    qd_count = property(get_qd_count, set_qd_count)
+
+    # Setter and Getter for ancount
+    def get_ancount(self):
+        return self._ancount
 
     def set_ancount(self, ancount):
-        self.ancount = ancount
+        self._ancount = ancount
 
-    def get_ancount(self):
-        return self.ancount
+    ancount = property(get_ancount, set_ancount)
+
+    # Setter and Getter for nscount
+    def get_nscount(self):
+        return self._nscount
 
     def set_nscount(self, nscount):
-        self.nscount = nscount
+        self._nscount = nscount
 
-    def get_nscount(self):
-        return self.nscount
+    nscount = property(get_nscount, set_nscount)
+
+    # Setter and Getter for arcount
+    def get_arcount(self):
+        return self._arcount
 
     def set_arcount(self, arcount):
-        self.arcount = arcount
+        self._arcount = arcount
 
-    def get_arcount(self):
-        return self.arcount
-    
-    def parse_message(self):
-        pass
-    
-    def build_message(self):
+    arcount = property(get_arcount, set_arcount)
+
+    def build(self):
         flags = (self.qr_indicator << 15) | (self.op_code << 11) | (self.aa << 10) | \
             (self.tc << 9) | (self.rd << 8) | (self.ra << 7) | (self.z << 4) | self.rcode
         
@@ -109,6 +145,147 @@ class DNSMessage:
         message += self.arcount.to_bytes(2, byteorder='big')
 
         return message
+
+class Question:
+    def __init__(self):
+        self._name = None
+        self._type = None
+        self._klass = None
+
+    # Setter and Getter for name
+    def get_name(self):
+        return self._name
+
+    def set_name(self, name):
+        self._name = name
+
+    name = property(get_name, set_name)
+
+    # Setter and Getter for type
+    def get_type(self):
+        return self._type
+
+    def set_type(self, qtype):
+        self._type = qtype
+
+    type = property(get_type, set_type)
+
+    # Setter and Getter for klass
+    def get_klass(self):
+        return self._klass
+
+    def set_klass(self, klass):
+        self._klass = klass
+
+    klass = property(get_klass, set_klass)
+
+    # def encode_domain(self):
+    #     labels = self.name.split('.')
+    #     root = labels[0]
+    #     end = labels[1]
+    #     len_of_root = ((len(root).bit_length() + 7) // 8).to_bytes(2, byteorder='big')
+    #     len_of_end = ((len(end).bit_length() + 7) // 8).to_bytes(2, byteorder='big')
+
+    #     message = len_of_root
+    #     message += root.to_bytes(2, byteorder = 'big')
+    #     message += len_of_end
+    #     message += end.to_bytes(2, byteorder = 'big')
+
+    #     return message
+
+    def encode_domain(self):
+        labels = self.name.split('.')
+        message = b''
+
+        for label in labels:
+            label_length = len(label)
+            message += label_length.to_bytes(1, byteorder='big')
+            message += label.encode('ascii')
+
+        # End of the QNAME field in DNS is marked by a zero length byte
+        message += b'\x00'
+
+        return message
+
+    def build(self):
+        # domain label
+        # 2 byte type
+        # 2 byte class
+        message = self.encode_domain()
+        message += self.type.to_bytes(2, byteorder = 'big')
+        message += self.klass.to_bytes(2, byteorder = 'big')
+
+        return message
+
+class Record:
+    def __init__(self):
+        self._name = None
+        self._type = None
+        self._klass = None
+        self._ttl = None
+        self._len = None
+
+    # Setter and Getter for name
+    def get_name(self):
+        return self._name
+
+    def set_name(self, name):
+        self._name = name
+
+    name = property(get_name, set_name)
+
+    # Setter and Getter for type
+    def get_type(self):
+        return self._type
+
+    def set_type(self, rtype):
+        self._type = rtype
+
+    type = property(get_type, set_type)
+
+    # Setter and Getter for klass
+    def get_klass(self):
+        return self._klass
+
+    def set_klass(self, klass):
+        self._klass = klass
+
+    klass = property(get_klass, set_klass)
+
+    # Setter and Getter for ttl
+    def get_ttl(self):
+        return self._ttl
+
+    def set_ttl(self, ttl):
+        self._ttl = ttl
+
+    ttl = property(get_ttl, set_ttl)
+
+    # Setter and Getter for len
+    def get_len(self):
+        return self._len
+
+    def set_len(self, length):
+        self._len = length
+
+    len = property(get_len, set_len)
+
+class DNSMessage:
+    def __init__(self):
+        pass
+    
+    def parse_message(self):
+        pass
+    
+    def build_message(self, dns_header, dns_questions, dns_records):
+        header_message = dns_header.build()
+        questions_message = dns_questions.build()
+        records_message = dns_records.build()
+
+        print('header message', header_message)
+        print('questions message', questions_message)
+
+        return header_message + questions_message
 
 class UDPPacket:
     def __init__(self):
@@ -147,24 +324,31 @@ def main():
         try:
             buf, source = udp_socket.recvfrom(512)
 
-            print("Received ", buf.decode())
+            dns_header = Header()
+            dns_header.set_packet_id(1234)
+            dns_header.set_qr_indicator(1)
+            dns_header.set_op_code(0)
+            dns_header.set_aa(0)
+            dns_header.set_tc(0)
+            dns_header.set_rd(0)
+            dns_header.set_ra(0)
+            dns_header.set_z(0)
+            dns_header.set_rcode(0)
+            dns_header.set_qd_count(1) # 1
+            dns_header.set_ancount(0)
+            dns_header.set_nscount(0)
+            dns_header.set_arcount(0)
+    
+            dns_questions = Question()
+            dns_questions.name = 'codecrafters.io'
+            dns_questions.type = 'A'
+            dns_questions.klass = 1
 
+            dns_records = None
+
+            # Final message
             dns_message = DNSMessage()
-            dns_message.set_packet_id(1234)
-            dns_message.set_qr_indicator(1)
-            dns_message.set_op_code(0)
-            dns_message.set_aa(0)
-            dns_message.set_tc(0)
-            dns_message.set_rd(0)
-            dns_message.set_ra(0)
-            dns_message.set_z(0)
-            dns_message.set_rcode(0)
-            dns_message.set_qd_count(0)
-            dns_message.set_ancount(0)
-            dns_message.set_nscount(0)
-            dns_message.set_arcount(0)
-
-            response = dns_message.build_message()
+            response = dns_message.build_message(dns_header, dns_questions, dns_records)
 
             udp_socket.sendto(response, source)
         except Exception as e:
