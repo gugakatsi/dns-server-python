@@ -387,8 +387,8 @@ class DNSMessage:
         records_message = dns_records.build()
         answers_message = dns_answers.build()
 
-        print('header message', header_message)
-        print('questions message', questions_message)
+        # print('header message', header_message)
+        # print('questions message', questions_message)
 
         return header_message + questions_message + answers_message
 
