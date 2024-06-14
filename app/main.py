@@ -295,13 +295,28 @@ class Answer:
         return message
     
     def build(self):
-        message = self.encode_domain()
-        message += self.type.to_bytes(2, byteorder = 'big')
-        message += self.klass.to_bytes(2, byteorder = 'big')
-        message += self.ttl.to_bytes(4, byteorder = 'big')
-        message += self.rdlength.to_bytes(2, byteorder = 'big')
-        message += self.rdata.to_bytes(4, byteorder = 'big')
-        return message
+        try:
+            message = self.encode_domain()
+
+            # Add 2-byte type
+            message += self._type.to_bytes(2, byteorder='big')
+
+            # Add 2-byte class
+            message += self._klass.to_bytes(2, byteorder='big')
+
+            # Add 4-byte TTL
+            message += self._ttl.to_bytes(4, byteorder='big')
+
+            # Add 2-byte RDLENGTH
+            message += self._rdlength.to_bytes(2, byteorder='big')
+
+            # Add RDATA (assuming it's an IPv4 address for this example)
+            rdata_bytes = socket.inet_aton(self._rdata)
+            message += rdata_bytes
+
+            return message
+        except AttributeError as e:
+            raise ValueError(f"Missing attribute: {e}")
 
 class Record:
     def __init__(self):
