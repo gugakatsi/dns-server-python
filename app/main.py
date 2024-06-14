@@ -443,7 +443,7 @@ def main():
 
             udp_manager = UDPPacket()
             received_udp_packet = udp_manager.parse_packet(buf, 'utf-8')
-            print('packet', received_udp_packet)
+            print('packet', buf)
 
             dns_header = Header()
             dns_header.set_packet_id(1234)
