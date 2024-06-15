@@ -445,6 +445,7 @@ class DnsHandshake:
     def build_response(self, header, questions, answers):
         answers = []
         header.rcode = 0 if header.op_code == 0 else 4 # rcode
+        header.qr_indicator = 1
         if len(questions) > 0: 
             header.ancount = len(questions)
             for i in range(len(questions)):
