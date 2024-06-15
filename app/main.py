@@ -219,7 +219,7 @@ class Question:
         return message
     
     def parse(self, dns_payload):
-        question_section = dns_payload[12:]
+        question_section = dns_payload[12:]  # Question section starts after the 12-byte header
         domain_parts = []
         index = 0
 
@@ -227,25 +227,27 @@ class Question:
         while True:
             length = question_section[index]
             if length == 0:
+                index += 1  # Move past the zero length byte
                 break
             if index > 0:
                 domain_parts.append('.')
             domain_parts.append(question_section[index + 1:index + 1 + length].decode('ascii'))
             index += 1 + length
+
         domain_name = ''.join(domain_parts)
         print('parsed domain name', domain_name)
-        
-        # parse type and class
-        type = int.from_bytes(dns_payload[index:index + 2], byteorder = 'big')
-        klass = int.from_bytes(dns_payload[index + 2:index + 4], byteorder = 'big')    
 
-        # assign
+        # parse type and class from the original dns_payload using the current offset
+        type_offset = 12 + index
+        self.type = int.from_bytes(dns_payload[type_offset:type_offset + 2], byteorder='big')
+        klass_offset = type_offset + 2
+        self.klass = int.from_bytes(dns_payload[klass_offset:klass_offset + 2], byteorder='big')
+
+        # assign the domain name to the instance variable
         self.name = domain_name
-        self.type = type
-        self.klass = klass
 
-        # return self
-        return self, index + 4 # index + 4 as last index
+        # return self and the new offset in the dns_payload
+        return self, klass_offset + 2
         
 
 class Answer:
