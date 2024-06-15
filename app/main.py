@@ -608,7 +608,7 @@ def main():
             # dns_header.set_arcount(0)
     
             dns_answers = Answer()
-            dns_answers.name = 'codecrafters.io'
+            dns_answers.name = dns_payload_parsed.question.name
             dns_answers.type = 1
             dns_answers.klass = 1
             dns_answers.ttl = 60
