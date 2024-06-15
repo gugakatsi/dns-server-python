@@ -532,7 +532,7 @@ class DNSMessage:
         if questions_message != None: message += questions_message
         if answers_message != None: message += answers_message
         if records_message != None: message += records_message
-        
+
         return message
 
 class UDPPacket:
@@ -592,6 +592,7 @@ def main():
             dns_payload_parsed = received_message.parse_message(buf)
 
             dns_header = dns_payload_parsed.header
+            dns_header.qr_indicator = 1
             # dns_header.set_packet_id(dns_payload_parsed.header.packet_id)
             # dns_header.set_qr_indicator(1)
             # dns_header.set_op_code(dns_payload_parsed.header.op_code)
