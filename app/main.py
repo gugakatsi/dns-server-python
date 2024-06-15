@@ -138,8 +138,8 @@ class Header:
         flags = (self.qr_indicator << 15) | (self.op_code << 11) | (self.aa << 10) | \
             (self.tc << 9) | (self.rd << 8) | (self.ra << 7) | (self.z << 4) | self.rcode
         
-        message = self.packet_id.to_bytes(2, byteorder = 'big')
-        message += flags.to_bytes(2, byteorder = 'big')
+        message = self.packet_id.to_bytes(2, byteorder='big')
+        message += flags.to_bytes(2, byteorder='big')
         message += self.qd_count.to_bytes(2, byteorder='big')
         message += self.ancount.to_bytes(2, byteorder='big')
         message += self.nscount.to_bytes(2, byteorder='big')
@@ -180,20 +180,6 @@ class Question:
 
     klass = property(get_klass, set_klass)
 
-    # def encode_domain(self):
-    #     labels = self.name.split('.')
-    #     root = labels[0]
-    #     end = labels[1]
-    #     len_of_root = ((len(root).bit_length() + 7) // 8).to_bytes(2, byteorder='big')
-    #     len_of_end = ((len(end).bit_length() + 7) // 8).to_bytes(2, byteorder='big')
-
-    #     message = len_of_root
-    #     message += root.to_bytes(2, byteorder = 'big')
-    #     message += len_of_end
-    #     message += end.to_bytes(2, byteorder = 'big')
-
-    #     return message
-
     def encode_domain(self):
         labels = self.name.split('.')
         message = b''
@@ -213,8 +199,8 @@ class Question:
         # 2 byte type
         # 2 byte class
         message = self.encode_domain()
-        message += self.type.to_bytes(2, byteorder = 'big')
-        message += self.klass.to_bytes(2, byteorder = 'big')
+        message += self.type.to_bytes(2, byteorder='big')
+        message += self.klass.to_bytes(2, byteorder='big')
 
         return message
     
@@ -329,216 +315,93 @@ class Answer:
         message += b'\x00'
 
         return message
-    
-    def parse(self, dns_payload, offset):
-        # answer_section starts at the given offset
-        answer_section = dns_payload[offset:]
-        domain_parts = []
-        index = 0
-
-        # parse domain name
-        while True:
-            length = answer_section[index]
-            if length == 0:
-                index += 1  # move past the zero length byte
-                break
-            if index > 0:
-                domain_parts.append('.')
-            domain_parts.append(answer_section[index + 1:index + 1 + length].decode('ascii'))
-            index += 1 + length
-
-        domain_name = ''.join(domain_parts)
-        print('parsed domain name from answer:', domain_name)
-        self.name = domain_name
-
-        # parse type
-        self.type = int.from_bytes(answer_section[index:index + 2], byteorder='big')
-        index += 2
-
-        # parse klass
-        self.klass = int.from_bytes(answer_section[index:index + 2], byteorder='big')
-        index += 2
-
-        # parse ttl
-        self.ttl = int.from_bytes(answer_section[index:index + 4], byteorder='big')
-        index += 4
-
-        # parse rdlength
-        self.rdlength = int.from_bytes(answer_section[index:index + 2], byteorder='big')
-        index += 2
-
-        # parse rdata
-        self.rdata = answer_section[index:index + self.rdlength]
-        index += self.rdlength
-
-        return self, offset + index
-    
-    def build(self):
-        try:
-            message = self.encode_domain()
-
-            # Add 2-byte type
-            message += self._type.to_bytes(2, byteorder='big')
-
-            # Add 2-byte class
-            message += self._klass.to_bytes(2, byteorder='big')
-
-            # Add 4-byte TTL
-            message += self._ttl.to_bytes(4, byteorder='big')
-
-            # Add 2-byte RDLENGTH
-            message += self._rdlength.to_bytes(2, byteorder='big')
-
-            # Add RDATA (assuming it's an IPv4 address for this example)
-            rdata_bytes = socket.inet_aton(self._rdata)
-            message += rdata_bytes
-
-            return message
-        except AttributeError as e:
-            raise ValueError(f"Missing attribute: {e}")
-
-class Record:
-    def __init__(self):
-        self._name = None
-        self._type = None
-        self._klass = None
-        self._ttl = None
-        self._len = None
-
-    # Setter and Getter for name
-    def get_name(self):
-        return self._name
-
-    def set_name(self, name):
-        self._name = name
-
-    name = property(get_name, set_name)
-
-    # Setter and Getter for type
-    def get_type(self):
-        return self._type
-
-    def set_type(self, rtype):
-        self._type = rtype
-
-    type = property(get_type, set_type)
-
-    # Setter and Getter for klass
-    def get_klass(self):
-        return self._klass
-
-    def set_klass(self, klass):
-        self._klass = klass
-
-    klass = property(get_klass, set_klass)
-
-    # Setter and Getter for ttl
-    def get_ttl(self):
-        return self._ttl
-
-    def set_ttl(self, ttl):
-        self._ttl = ttl
-
-    ttl = property(get_ttl, set_ttl)
-
-    # Setter and Getter for len
-    def get_len(self):
-        return self._len
-
-    def set_len(self, length):
-        self._len = length
-
-    len = property(get_len, set_len)
 
     def build(self):
-        pass
-
-class DNSMessage:
-    def __init__(self):
-        self.header = Header()
-        self.question = Question()
-        self.answer = Answer()
-    
-    def parse_message(self, dns_payload):
-        # DNS Header format (12 bytes)
-        header_format = '!HHHHHH'
-        header_fields = struct.unpack(header_format, dns_payload[:12])
-
-        # Extract fields from the DNS header
-        identification = header_fields[0]
-        flags = header_fields[1]
-        qr = (flags >> 15) & 0b1  # QR bit (1 bit)
-        opcode = (flags >> 11) & 0b1111  # Opcode (4 bits)
-        aa = (flags >> 10) & 0b1  # Authoritative Answer (1 bit)
-        tc = (flags >> 9) & 0b1  # Truncation (1 bit)
-        rd = (flags >> 8) & 0b1  # Recursion Desired (1 bit)
-        ra = (flags >> 7) & 0b1  # Recursion Available (1 bit)
-        z = (flags >> 4) & 0b111  # Reserved (3 bits)
-        rcode = flags & 0b1111  # Response Code (4 bits)
-        qd_count = header_fields[2]  # Question count
-        an_count = header_fields[3]  # Answer count
-        ns_count = header_fields[4]  # Authority count
-        ar_count = header_fields[5]  # Additional count
-
-        # Display parsed information
-        print("Parsed DNS Header:")
-        print(f"  Identification: {identification}")
-        print(f"  QR: {qr}")
-        print(f"  Opcode: {opcode}")
-        print(f"  AA: {aa}")
-        print(f"  TC: {tc}")
-        print(f"  RD: {rd}")
-        print(f"  RA: {ra}")
-        print(f"  Z: {z}")
-        print(f"  RCODE: {rcode}")
-        print(f"  Question Count: {qd_count}")
-        print(f"  Answer Count: {an_count}")
-        print(f"  Authority Count: {ns_count}")
-        print(f"  Additional Count: {ar_count}")
-
-        # Assuming self.header exists and has these attributes
-        self.header.packet_id = identification
-        self.header.qr_indicator = qr
-        self.header.op_code = opcode
-        self.header.aa = aa
-        self.header.tc = tc
-        self.header.rd = rd
-        self.header.ra = ra
-        self.header.z = z
-        self.header.rcode = rcode
-        self.header.qd_count = qd_count
-        self.header.ancount = an_count
-        self.header.nscount = ns_count
-        self.header.arcount = ar_count
-
-        # now parse questions according to header
-        # -
-        if qd_count > 0:
-            q, last_index = self.question.parse(dns_payload)
-
-        # parse answers if any
-        # - 
-        if an_count > 0:
-            self.answer.parse(dns_payload, last_index)
-
-        return self
-    
-    def build_message(self, dns_header, dns_questions, dns_answers, dns_records):
-        print("answer count", dns_header.ancount)
-        header_message = dns_header.build()
-        questions_message = dns_questions.build() if dns_header.qd_count > 0 else None
-        records_message = dns_records.build()
-        answers_message = dns_answers.build() if dns_header.ancount > 0 else None
-
-        # print('header message', header_message)
-        # print('questions message', questions_message)
-
-        message = header_message
-        if questions_message != None: message += questions_message
-        if answers_message != None: message += answers_message
-        if records_message != None: message += records_message
+        message = self.encode_domain()
+        message += self.type.to_bytes(2, byteorder='big')
+        message += self.klass.to_bytes(2, byteorder='big')
+        message += self.ttl.to_bytes(4, byteorder='big')
+        rdata = socket.inet_aton(self.rdata)  # Converts IP address to 4-byte format
+        self.rdlength = len(rdata)
+        message += self.rdlength.to_bytes(2, byteorder='big')
+        message += rdata
 
         return message
+
+    def parse(self, dns_payload, offset):
+        domain_name, index = Question().parse_name(dns_payload, offset)
+        self.name = domain_name
+
+        self.type = int.from_bytes(dns_payload[index:index+2], byteorder='big')
+        self.klass = int.from_bytes(dns_payload[index+2:index+4], byteorder='big')
+        self.ttl = int.from_bytes(dns_payload[index+4:index+8], byteorder='big')
+        self.rdlength = int.from_bytes(dns_payload[index+8:index+10], byteorder='big')
+        self.rdata = dns_payload[index+10:index+10+self.rdlength]
+
+        return self, index + 10 + self.rdlength
+    
+class DnsPacket:
+    def __init__(self):
+        self.header = Header()
+        self.questions = []
+        self.answers = []
+        self.authority = []
+        self.additional = []
+
+    def build(self, header, questions, answers):
+        dns_packet = self.header.build()
+
+        for question in questions:
+            dns_packet += question.build()
+        
+        for answer in answers:
+            dns_packet += answer.build()
+
+        # for auth in self.authority:
+        #     dns_packet += auth.build()
+
+        # for add in self.additional:
+        #     dns_packet += add.build()
+
+        return dns_packet
+    
+    def parse(self, dns_payload):
+        self.header.packet_id = int.from_bytes(dns_payload[0:2], byteorder='big')
+        self.header.qr_indicator = (dns_payload[2] & 0x80) >> 7
+        self.header.op_code = (dns_payload[2] & 0x78) >> 3
+        self.header.aa = (dns_payload[2] & 0x04) >> 2
+        self.header.tc = (dns_payload[2] & 0x02) >> 1
+        self.header.rd = dns_payload[2] & 0x01
+        self.header.ra = (dns_payload[3] & 0x80) >> 7
+        self.header.z = (dns_payload[3] & 0x70) >> 4
+        self.header.rcode = dns_payload[3] & 0x0F
+        self.header.qd_count = int.from_bytes(dns_payload[4:6], byteorder='big')
+        self.header.ancount = int.from_bytes(dns_payload[6:8], byteorder='big')
+        self.header.nscount = int.from_bytes(dns_payload[8:10], byteorder='big')
+        self.header.arcount = int.from_bytes(dns_payload[10:12], byteorder='big')
+
+        index = 12
+        if self.header.qd_count > 0:
+            for _ in range(self.header.qd_count):
+                question, index = Question().parse(dns_payload)
+                self.questions.append(question)
+        
+        if self.header.ancount > 0:
+            for _ in range(self.header.ancount):
+                answer, index = Answer().parse(dns_payload, index)
+                self.answers.append(answer)
+
+        if self.header.nscount > 0:
+            for _ in range(self.header.nscount):
+                authority, index = Answer().parse(dns_payload, index)
+                self.authority.append(authority)
+
+        if self.header.arcount > 0:
+            for _ in range(self.header.arcount):
+                additional, index = Answer().parse(dns_payload, index)
+                self.additional.append(additional)
+
+        return self
 
 class UDPPacket:
     def __init__(self):
@@ -551,9 +414,9 @@ class UDPPacket:
 
         # Src port, Dest port, Length, Checksum
         header = src_port.to_bytes(2, byteorder = 'big') + \
-                 dest_port.to_bytes(2, byteorder = 'big') + \
-                 length.to_bytes(2, byteorder = 'big') + \
-                 checksum.to_bytes(2, byteorder = 'big')
+                dest_port.to_bytes(2, byteorder = 'big') + \
+                length.to_bytes(2, byteorder = 'big') + \
+                checksum.to_bytes(2, byteorder = 'big')
 
         # complete
         packet = header + data.encode()
@@ -572,12 +435,30 @@ class UDPPacket:
         print(f"Destination Port: {dest_port}")
         print(f"Length: {length}")
         print(f"Checksum: {checksum}")
-        print(f"Payload: {payload.decode(data_encoding_type)}")
+        print(f"Payload: {payload}")
         return payload
-        
-    def send_packet():
+
+class DnsHandshake:
+    def __init__(self) -> None:
         pass
 
+    def build_response(self, header, questions, answers):
+        answers = []
+        header.rcode = 0 if header.op_code == 0 else 4 # rcode
+        if len(questions) > 0: 
+            header.ancount = len(questions)
+            for i in range(len(questions)):
+                curr_question = questions[i]
+                answer = Answer()
+                answer.name = curr_question.name
+                answer.type = 1
+                answer.klass = 1
+                answer.ttl = 60
+                answer.rdlength = 4
+                answer.rdata = '8.8.8.8'
+                answers.append(answer)
+
+        return header, answers
 
 def main():
     # You can use print statements as follows for debugging, they'll be visible when running tests.
@@ -590,42 +471,38 @@ def main():
         try:
             buf, source = udp_socket.recvfrom(512)
 
+            # Parse the response packet
             udp_manager = UDPPacket()
-            dns_payload = udp_manager.parse_packet(buf, 'utf-8')
+            received_udp_pack = udp_manager.parse_packet(buf, 'utf-8')
 
-            received_message = DNSMessage()
-            dns_payload_parsed = received_message.parse_message(buf)
+            response_packet = DnsPacket()
+            response_packet.parse(buf)
 
-            dns_header = dns_payload_parsed.header
-            dns_header.qr_indicator = 1
-            # dns_header.set_packet_id(dns_payload_parsed.header.packet_id)
-            # dns_header.set_qr_indicator(1)
-            # dns_header.set_op_code(dns_payload_parsed.header.op_code)
-            # dns_header.set_aa(0)
-            # dns_header.set_tc(0)
-            # dns_header.set_rd(dns_payload_parsed.header.rd)
-            # dns_header.set_ra(0)
-            # dns_header.set_z(0)
-            dns_header.rcode = 0 if dns_payload_parsed.header.op_code == 0 else 4
-            # dns_header.set_qd_count(1) # 1
-            dns_header.ancount = 1
-            # dns_header.set_nscount(0)
-            # dns_header.set_arcount(0)
+            # # Print parsed information
+            print("Parsed DNS Response Packet:")
+            print("Header:")
+            print("  ID:", response_packet.header.packet_id)
+            print("  QR:", response_packet.header.qr_indicator)
+            print("  OpCode:", response_packet.header.op_code)
+            print("  AA:", response_packet.header.aa)
+            print("  TC:", response_packet.header.tc)
+            print("  RD:", response_packet.header.rd)
+            print("  RA:", response_packet.header.ra)
+            print("  Z:", response_packet.header.z)
+            print("  RCode:", response_packet.header.rcode)
+            print("  QDCount:", response_packet.header.qd_count)
+            print("  ANCount:", response_packet.header.ancount)
+            print("  NSCount:", response_packet.header.nscount)
+            print("  ARCount:", response_packet.header.arcount)
+
+            # building respone according to parsed pack
+            # - Iterate questions && make answers
+            # - 
+            dns_handshake = DnsHandshake()
+            header, answers = dns_handshake.build_response(response_packet.header, response_packet.questions, [])
+
+            response = response_packet.build(header, response_packet.questions, answers)
     
-            dns_answers = Answer()
-            dns_answers.name = dns_payload_parsed.question.name
-            dns_answers.type = 1
-            dns_answers.klass = 1
-            dns_answers.ttl = 60
-            dns_answers.rdlength = 4
-            dns_answers.rdata = '8.8.8.8'
-
-            dns_records = Record()
-
-            # Final message
-            dns_message = DNSMessage()
-            response = dns_message.build_message(dns_header, dns_payload_parsed.question, dns_answers, dns_records)
-
             udp_socket.sendto(response, source)
         except Exception as e:
             print(f"Error receiving data: {e}")
