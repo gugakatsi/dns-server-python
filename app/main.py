@@ -601,7 +601,7 @@ def main():
             # dns_header.set_rd(dns_payload_parsed.header.rd)
             # dns_header.set_ra(0)
             # dns_header.set_z(0)
-            # dns_header.set_rcode(0 if dns_payload_parsed.header.op_code == 0 else 4)
+            dns_header.rcode = 0 if dns_payload_parsed.header.op_code == 0 else 4
             # dns_header.set_qd_count(1) # 1
             dns_header.ancount = 1
             # dns_header.set_nscount(0)
