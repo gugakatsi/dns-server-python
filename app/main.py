@@ -218,27 +218,31 @@ class Question:
 
         return message
     
-    def parse(self, dns_payload):
+def parse(self, dns_payload):
+        def parse_name(data, offset):
+            labels = []
+            while True:
+                length = data[offset]
+                # Check if the length indicates a pointer (two highest bits are 1)
+                if (length & 0xC0) == 0xC0:
+                    pointer = ((length & 0x3F) << 8) | data[offset + 1]
+                    offset += 2
+                    labels.append(parse_name(data, pointer)[0])
+                    break
+                if length == 0:
+                    offset += 1
+                    break
+                offset += 1
+                labels.append(data[offset:offset + length].decode('ascii'))
+                offset += length
+            return '.'.join(labels), offset
+
         question_section = dns_payload[12:]  # Question section starts after the 12-byte header
-        domain_parts = []
-        index = 0
-
-        # parse domain name
-        while True:
-            length = question_section[index]
-            if length == 0:
-                index += 1  # Move past the zero length byte
-                break
-            if index > 0:
-                domain_parts.append('.')
-            domain_parts.append(question_section[index + 1:index + 1 + length].decode('ascii'))
-            index += 1 + length
-
-        domain_name = ''.join(domain_parts)
+        domain_name, index = parse_name(dns_payload, 12)
         print('parsed domain name', domain_name)
 
-        # parse type and class from the original dns_payload using the current offset
-        type_offset = 12 + index
+        # parse type and class
+        type_offset = index
         self.type = int.from_bytes(dns_payload[type_offset:type_offset + 2], byteorder='big')
         klass_offset = type_offset + 2
         self.klass = int.from_bytes(dns_payload[klass_offset:klass_offset + 2], byteorder='big')
@@ -247,7 +251,7 @@ class Question:
         self.name = domain_name
 
         # return self and the new offset in the dns_payload
-        return self, klass_offset + 2
+        return self, klass_offset + 2  # index after the parsed question section
         
 
 class Answer:
