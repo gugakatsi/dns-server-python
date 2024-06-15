@@ -603,15 +603,10 @@ def main():
             # dns_header.set_z(0)
             # dns_header.set_rcode(0 if dns_payload_parsed.header.op_code == 0 else 4)
             # dns_header.set_qd_count(1) # 1
-            # dns_header.set_ancount(1) # 1
+            dns_header.ancount = 1
             # dns_header.set_nscount(0)
             # dns_header.set_arcount(0)
     
-            dns_questions = Question()
-            dns_questions.name = 'codecrafters.io'
-            dns_questions.type = 1
-            dns_questions.klass = 1
-
             dns_answers = Answer()
             dns_answers.name = 'codecrafters.io'
             dns_answers.type = 1
@@ -624,7 +619,7 @@ def main():
 
             # Final message
             dns_message = DNSMessage()
-            response = dns_message.build_message(dns_header, dns_payload_parsed.question, dns_payload_parsed.answer, dns_records)
+            response = dns_message.build_message(dns_header, dns_payload_parsed.question, dns_answers, dns_records)
 
             udp_socket.sendto(response, source)
         except Exception as e:
