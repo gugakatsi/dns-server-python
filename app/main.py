@@ -226,7 +226,7 @@ class Question:
             if (length & 0xC0) == 0xC0:
                 pointer = ((length & 0x3F) << 8) | data[offset + 1]
                 offset += 2
-                labels.append(parse_name(data, pointer)[0])
+                labels.append(self.parse_name(data, pointer)[0])
                 break
             if length == 0:
                 offset += 1
