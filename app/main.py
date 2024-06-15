@@ -519,15 +519,21 @@ class DNSMessage:
         return self
     
     def build_message(self, dns_header, dns_questions, dns_answers, dns_records):
+        print("answer count", dns_header.ancount)
         header_message = dns_header.build()
-        questions_message = dns_questions.build()
+        questions_message = dns_questions.build() if dns_header.qd_count > 0 else None
         records_message = dns_records.build()
-        answers_message = dns_answers.build()
+        answers_message = dns_answers.build() if dns_header.ancount > 0 else None
 
         # print('header message', header_message)
         # print('questions message', questions_message)
 
-        return header_message + questions_message + answers_message
+        message = header_message
+        if questions_message != None: message += questions_message
+        if answers_message != None: message += answers_message
+        if records_message != None: message += records_message
+        
+        return message
 
 class UDPPacket:
     def __init__(self):
@@ -585,20 +591,20 @@ def main():
             received_message = DNSMessage()
             dns_payload_parsed = received_message.parse_message(buf)
 
-            dns_header = Header()
-            dns_header.set_packet_id(dns_payload_parsed.header.packet_id)
-            dns_header.set_qr_indicator(1)
-            dns_header.set_op_code(dns_payload_parsed.header.op_code)
-            dns_header.set_aa(0)
-            dns_header.set_tc(0)
-            dns_header.set_rd(dns_payload_parsed.header.rd)
-            dns_header.set_ra(0)
-            dns_header.set_z(0)
-            dns_header.set_rcode(0 if dns_payload_parsed.header.op_code == 0 else 4)
-            dns_header.set_qd_count(1) # 1
-            dns_header.set_ancount(1) # 1
-            dns_header.set_nscount(0)
-            dns_header.set_arcount(0)
+            dns_header = dns_payload_parsed.header
+            # dns_header.set_packet_id(dns_payload_parsed.header.packet_id)
+            # dns_header.set_qr_indicator(1)
+            # dns_header.set_op_code(dns_payload_parsed.header.op_code)
+            # dns_header.set_aa(0)
+            # dns_header.set_tc(0)
+            # dns_header.set_rd(dns_payload_parsed.header.rd)
+            # dns_header.set_ra(0)
+            # dns_header.set_z(0)
+            # dns_header.set_rcode(0 if dns_payload_parsed.header.op_code == 0 else 4)
+            # dns_header.set_qd_count(1) # 1
+            # dns_header.set_ancount(1) # 1
+            # dns_header.set_nscount(0)
+            # dns_header.set_arcount(0)
     
             dns_questions = Question()
             dns_questions.name = 'codecrafters.io'
