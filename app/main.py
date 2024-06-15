@@ -218,27 +218,27 @@ class Question:
 
         return message
     
-def parse(self, dns_payload):
-        def parse_name(data, offset):
-            labels = []
-            while True:
-                length = data[offset]
-                # Check if the length indicates a pointer (two highest bits are 1)
-                if (length & 0xC0) == 0xC0:
-                    pointer = ((length & 0x3F) << 8) | data[offset + 1]
-                    offset += 2
-                    labels.append(parse_name(data, pointer)[0])
-                    break
-                if length == 0:
-                    offset += 1
-                    break
+    def parse_name(data, offset):
+        labels = []
+        while True:
+            length = data[offset]
+            # Check if the length indicates a pointer (two highest bits are 1)
+            if (length & 0xC0) == 0xC0:
+                pointer = ((length & 0x3F) << 8) | data[offset + 1]
+                offset += 2
+                labels.append(parse_name(data, pointer)[0])
+                break
+            if length == 0:
                 offset += 1
-                labels.append(data[offset:offset + length].decode('ascii'))
-                offset += length
-            return '.'.join(labels), offset
-
+                break
+            offset += 1
+            labels.append(data[offset:offset + length].decode('ascii'))
+            offset += length
+        return '.'.join(labels), offset
+    
+    def parse(self, dns_payload):
         question_section = dns_payload[12:]  # Question section starts after the 12-byte header
-        domain_name, index = parse_name(dns_payload, 12)
+        domain_name, index = self.parse_name(dns_payload, 12)
         print('parsed domain name', domain_name)
 
         # parse type and class
@@ -253,7 +253,6 @@ def parse(self, dns_payload):
         # return self and the new offset in the dns_payload
         return self, klass_offset + 2  # index after the parsed question section
         
-
 class Answer:
     def __init__(self):
         self._name = None
