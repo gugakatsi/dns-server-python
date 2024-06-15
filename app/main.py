@@ -218,7 +218,7 @@ class Question:
 
         return message
     
-    def parse_name(data, offset):
+    def parse_name(self, data, offset):
         labels = []
         while True:
             length = data[offset]
