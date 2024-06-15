@@ -217,6 +217,36 @@ class Question:
         message += self.klass.to_bytes(2, byteorder = 'big')
 
         return message
+    
+    def parse(self, dns_payload):
+        question_section = dns_payload[12:]
+        domain_parts = []
+        index = 0
+
+        # parse domain name
+        while True:
+            length = question_section[index]
+            if length == 0:
+                break
+            if index > 0:
+                domain_parts.append('.')
+            domain_parts.append(question_section[index + 1:index + 1 + length].decode('ascii'))
+            index += 1 + length
+        domain_name = ''.join(domain_parts)
+        print('parsed domain name', domain_name)
+        
+        # parse type and class
+        type = int.from_bytes(dns_payload[index:index + 2], byteorder = 'big')
+        klass = int.from_bytes(dns_payload[index + 2:index + 4], byteorder = 'big')    
+
+        # assign
+        self.name = domain_name
+        self.type = type
+        self.klass = klass
+
+        # return self
+        return self, index + 4 # index + 4 as last index
+        
 
 class Answer:
     def __init__(self):
@@ -294,6 +324,49 @@ class Answer:
         message += b'\x00'
 
         return message
+    
+    def parse(self, dns_payload, offset):
+        # answer_section starts at the given offset
+        answer_section = dns_payload[offset:]
+        domain_parts = []
+        index = 0
+
+        # parse domain name
+        while True:
+            length = answer_section[index]
+            if length == 0:
+                index += 1  # move past the zero length byte
+                break
+            if index > 0:
+                domain_parts.append('.')
+            domain_parts.append(answer_section[index + 1:index + 1 + length].decode('ascii'))
+            index += 1 + length
+
+        domain_name = ''.join(domain_parts)
+        print('parsed domain name from answer:', domain_name)
+        self.name = domain_name
+
+        # parse type
+        self.type = int.from_bytes(answer_section[index:index + 2], byteorder='big')
+        index += 2
+
+        # parse klass
+        self.klass = int.from_bytes(answer_section[index:index + 2], byteorder='big')
+        index += 2
+
+        # parse ttl
+        self.ttl = int.from_bytes(answer_section[index:index + 4], byteorder='big')
+        index += 4
+
+        # parse rdlength
+        self.rdlength = int.from_bytes(answer_section[index:index + 2], byteorder='big')
+        index += 2
+
+        # parse rdata
+        self.rdata = answer_section[index:index + self.rdlength]
+        index += self.rdlength
+
+        return self, offset + index
     
     def build(self):
         try:
@@ -379,6 +452,7 @@ class DNSMessage:
     def __init__(self):
         self.header = Header()
         self.question = Question()
+        self.answer = Answer()
     
     def parse_message(self, dns_payload):
         # DNS Header format (12 bytes)
@@ -431,6 +505,16 @@ class DNSMessage:
         self.header.ancount = an_count
         self.header.nscount = ns_count
         self.header.arcount = ar_count
+
+        # now parse questions according to header
+        # -
+        if qd_count > 0:
+            q, last_index = self.question.parse(dns_payload)
+
+        # parse answers if any
+        # - 
+        if an_count > 0:
+            self.answer.parse(dns_payload, last_index)
 
         return self
     
@@ -533,7 +617,7 @@ def main():
 
             # Final message
             dns_message = DNSMessage()
-            response = dns_message.build_message(dns_header, dns_questions, dns_answers, dns_records)
+            response = dns_message.build_message(dns_header, dns_payload_parsed.question, dns_payload_parsed.answer, dns_records)
 
             udp_socket.sendto(response, source)
         except Exception as e:
