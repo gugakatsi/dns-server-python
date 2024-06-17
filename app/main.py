@@ -354,8 +354,9 @@ class DnsPacket:
     def build_from(self, query, resolver):
         header_clone = copy.deepcopy(query.header)
 
-        print("resolver", resolver)
         ip, port = resolver.split(":")
+        print("port", port)
+
         port = int(port)
         dns_resolver = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
