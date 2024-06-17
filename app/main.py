@@ -378,7 +378,7 @@ class DnsPacket:
                 new_dns_pack = DnsPacket()
                 new_header = copy.deepcopy(query.header)
                 new_header.qd_count = 1
-                new_dns_pack.questions = [ header_clone.questions[index] ]
+                new_dns_pack.questions = [ query_clone.questions[index] ]
 
                 dns_resolver.sendto(forward_query, (ip, port))
                 response, _ = dns_resolver.recvfrom(512)
