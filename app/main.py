@@ -1,3 +1,4 @@
+import copy
 import argparse
 import socket
 import struct
@@ -351,8 +352,20 @@ class DnsPacket:
         self.additional = []
 
     def build_from(self, query, resolver):
-        print("Received query", query.header.qd_count)
-        pass
+        header_clone = copy.deepcopy(query.header)
+
+        ip, port = resolver.split(":")
+        port = int(port)
+        dns_resolver = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+        if header_clone > 1:
+            print("Can't handle yet")
+        else:
+            forward_query = query.build(query.header, query.questions, [])
+            dns_resolver.sendto(forward_query, (ip, port))
+            
+            response, _ = dns_resolver.recvfrom(512)
+            return response
 
     def build(self, header, questions, answers):
         dns_packet = self.header.build()
@@ -408,6 +421,15 @@ class DnsPacket:
                 self.additional.append(additional)
 
         return self
+    
+    def __deepcopy__(self, memo):
+        new_packet = DnsPacket()
+        new_packet.header = copy.deepcopy(self.header, memo)
+        new_packet.questions = copy.deepcopy(self.questions, memo)
+        new_packet.answers = copy.deepcopy(self.answers, memo)
+        new_packet.authority = copy.deepcopy(self.authority, memo)
+        new_packet.additional = copy.deepcopy(self.additional, memo)
+        return new_packet
 
 class UDPPacket:
     def __init__(self):
@@ -514,6 +536,7 @@ def main():
             header, answers = dns_handshake.build_response(response_packet.header, response_packet.questions, [])
 
             response = response_packet.build_from(response_packet, args.resolver)
+            print("gen response", response)
     
             udp_socket.sendto(response, source)
         except Exception as e:
