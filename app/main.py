@@ -324,7 +324,7 @@ class Answer:
         message += self.type.to_bytes(2, byteorder='big')
         message += self.klass.to_bytes(2, byteorder='big')
         message += self.ttl.to_bytes(4, byteorder='big')
-        rdata = socket.inet_aton(self.rdata) if isinstance(self.rdata, str) else rdata
+        rdata = socket.inet_aton(self.rdata) if isinstance(self.rdata, str) else self.rdata
         self.rdlength = len(rdata)
         message += self.rdlength.to_bytes(2, byteorder='big')
         message += rdata
