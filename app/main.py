@@ -1,5 +1,7 @@
+import argparse
 import socket
 import struct
+
 
 class Header:
     def __init__(self):
@@ -348,6 +350,9 @@ class DnsPacket:
         self.authority = []
         self.additional = []
 
+    def build_from(self, query, resolver):
+        pass
+
     def build(self, header, questions, answers):
         dns_packet = self.header.build()
 
@@ -465,6 +470,11 @@ def main():
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!")
 
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--resolver", help="IP address of the solver")
+    args = parser.parse_args()
+    print("ARGS", args)
+
     udp_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     udp_socket.bind(("127.0.0.1", 2053))
     
@@ -502,7 +512,7 @@ def main():
             dns_handshake = DnsHandshake()
             header, answers = dns_handshake.build_response(response_packet.header, response_packet.questions, [])
 
-            response = response_packet.build(header, response_packet.questions, answers)
+            response = response_packet.build_from(response_packet, args.resolver)
     
             udp_socket.sendto(response, source)
         except Exception as e:
