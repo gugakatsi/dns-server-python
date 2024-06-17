@@ -376,8 +376,7 @@ class DnsPacket:
             answers = []
             for index in range(len(query_clone.questions)):
                 new_dns_pack = DnsPacket()
-                new_header = copy.deepcopy(query.header)
-                new_header.qd_count = 1
+                new_dns_pack.header.qd_count = 1
                 new_dns_pack.questions = [ query_clone.questions[index] ]
                 
                 forward_query = query.build(new_dns_pack.header, new_dns_pack.questions, [])
@@ -385,6 +384,7 @@ class DnsPacket:
                 response, _ = dns_resolver.recvfrom(512)
 
                 parsed_pack = new_dns_pack.parse(response)
+                print('got answers', len(parsed_pack.answers))
                 answers.append(parsed_pack.answers[0])
 
             print('Answers', len(answers))
