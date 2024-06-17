@@ -360,7 +360,7 @@ class DnsPacket:
         port = int(port)
         dns_resolver = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
-        if header_clone > 1:
+        if header_clone.qd_count > 1:
             print("Can't handle yet")
         else:
             forward_query = query.build(query.header, query.questions, [])
