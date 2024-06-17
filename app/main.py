@@ -391,6 +391,7 @@ class DnsPacket:
             response_pack = query_clone
             query_clone.answers = answers
             query_clone.header.qr_indicator = 1
+            query_clone.header.ancount = len(answers)
             return response_pack.build(query_clone.header, query_clone.questions, query_clone.answers)
         else:
             forward_query = query.build(query.header, query.questions, [])
