@@ -374,7 +374,7 @@ class DnsPacket:
             # - build response from it
             # - return it
             answers = []
-            for index in range(header_clone.questions):
+            for index in range(query_clone.questions):
                 new_dns_pack = DnsPacket()
                 new_header = copy.deepcopy(query.header)
                 new_header.qd_count = 1
