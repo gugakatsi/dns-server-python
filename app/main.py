@@ -324,7 +324,7 @@ class Answer:
         message += self.type.to_bytes(2, byteorder='big')
         message += self.klass.to_bytes(2, byteorder='big')
         message += self.ttl.to_bytes(4, byteorder='big')
-        rdata = socket.inet_aton(self.rdata)  # Converts IP address to 4-byte format
+        rdata = socket.inet_aton(self.rdata) if isinstance(self.rdata, str) else rdata
         self.rdlength = len(rdata)
         message += self.rdlength.to_bytes(2, byteorder='big')
         message += rdata
@@ -386,7 +386,6 @@ class DnsPacket:
                 response, _ = dns_resolver.recvfrom(512)
                 parsed_pack = DnsPacket().parse(response)
                 answers.append(parsed_pack.answers[0])
-
 
             print('Answers', len(answers))
             response_pack = query_clone
