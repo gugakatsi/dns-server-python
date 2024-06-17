@@ -378,13 +378,13 @@ class DnsPacket:
                 new_dns_pack = DnsPacket()
                 new_dns_pack.header.qd_count = 1
                 new_dns_pack.questions = [ query_clone.questions[index] ]
-                
+
+                print('got answers', new_dns_pack.header.qd_count, 'an', new_dns_pack.header.ancount)
                 forward_query = query.build(new_dns_pack.header, new_dns_pack.questions, [])
                 dns_resolver.sendto(forward_query, (ip, port))
                 response, _ = dns_resolver.recvfrom(512)
 
                 parsed_pack = new_dns_pack.parse(response)
-                print('got answers', parsed_pack.header.qd_count, 'an', parsed_pack.header.ancount)
                 answers.append(parsed_pack.answers[0])
 
             print('Answers', len(answers))
