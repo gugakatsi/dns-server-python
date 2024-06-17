@@ -352,7 +352,8 @@ class DnsPacket:
         self.additional = []
 
     def build_from(self, query, resolver):
-        header_clone = copy.deepcopy(query.header)
+        query_clone = copy.deepcopy(query)
+        header_clone = query_clone.header
 
         ip, port = resolver.split(":")
         print("port", port)
@@ -361,7 +362,33 @@ class DnsPacket:
         dns_resolver = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
         if header_clone.qd_count > 1:
-            print("Can't handle yet")
+            # For each
+            # - Gen header with qd_count = 1
+            # - Get mapped question
+            # -> Send req 
+            # Parse and collect
+            # - Parse each response
+            # - Collect answers in list
+            # Send tester the response
+            # - New pack->header with answers = our collected list
+            # - build response from it
+            # - return it
+            answers = []
+            for index in range(header_clone.questions):
+                new_dns_pack = DnsPacket()
+                new_header = copy.deepcopy(query.header)
+                new_header.qd_count = 1
+                new_header.questions = [ header_clone.questions[index] ]
+
+                dns_resolver.sendto(forward_query, (ip, port))
+                response, _ = dns_resolver.recvfrom(512)
+                parsed_pack = new_dns_pack.parse(response)
+                answers.append(parsed_pack.answers[0])
+
+            print('Answers', len(answers))
+            response_pack = query_clone
+            query_clone.answers = answers
+            return response_pack.build(query_clone.header, query_clone.questions, query_clone.answers)
         else:
             forward_query = query.build(query.header, query.questions, [])
             dns_resolver.sendto(forward_query, (ip, port))
