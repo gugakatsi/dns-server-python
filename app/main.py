@@ -532,8 +532,9 @@ def main():
             # building respone according to parsed pack
             # - Iterate questions && make answers
             # - 
-            dns_handshake = DnsHandshake()
-            header, answers = dns_handshake.build_response(response_packet.header, response_packet.questions, [])
+            
+            # dns_handshake = DnsHandshake()
+            # header, answers = dns_handshake.build_response(response_packet.header, response_packet.questions, [])
 
             response = response_packet.build_from(response_packet, args.resolver)
             print("gen response", response)
