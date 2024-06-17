@@ -351,7 +351,7 @@ class DnsPacket:
         self.additional = []
 
     def build_from(self, query, resolver):
-        print("Received query", query)
+        print("Received query", query.header.qd_count)
         pass
 
     def build(self, header, questions, answers):
